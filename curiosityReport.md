@@ -64,13 +64,13 @@ So I think this is an area with a lot of room to grow, and as it does, it should
 
 [9] Dafny Reference Manual. https://dafny.org/dafny/DafnyRef/DafnyRef
 
-[10] My code: jwt-pizza-service, dafny-verified-core branch (Dafny core, buggy models, regression tests, and the TLA+ model in tla/). (link once pushed)
+[10] My code: jwt-pizza-service, dafny-verified-core branch (Dafny core, buggy models, regression tests, and the TLA+ model in tla/). https://github.com/LukeBair/jwt-pizza-service/tree/dafny-verified-core
 
 [11] Zhou, Y. et al. "Mariposa: Measuring SMT Instability in Automated Program Verification." 2023. https://repositum.tuwien.at/handle/20.500.12708/188825
 
 [12] Donaldson, A. F., Sheth, D., Tristan, J.-B., and Usher, A. "Randomised Testing of the Compiler for a Verification-Aware Programming Language." ICST 2024. https://www.doc.ic.ac.uk/~afd/papers/2024/ICST.pdf
 
-[13] My code: jwt-pizza-service, lean-verified-core branch (Lean 4 port). (link once pushed)
+[13] My code: jwt-pizza-service, lean-verified-core branch (Lean 4 port). https://github.com/LukeBair/jwt-pizza-service/tree/lean-verified-core
 
 [14] Lean Language Reference: Elaboration and Compilation (The Kernel). https://lean-lang.org/doc/reference/latest/Elaboration-and-Compilation/
 
