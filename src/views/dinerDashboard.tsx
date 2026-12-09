@@ -18,6 +18,7 @@ export default function DinerDashboard(props: Props) {
   const nameRef = React.useRef<HTMLInputElement>(null);
   const emailRef = React.useRef<HTMLInputElement>(null);
   const passwordRef = React.useRef<HTMLInputElement>(null);
+  const [updateError, setUpdateError] = React.useState('');
 
   async function updateUser() {
     let updatedUser: User = {
@@ -28,12 +29,20 @@ export default function DinerDashboard(props: Props) {
       roles: user.roles,
     };
 
-    await pizzaService.updateUser(updatedUser);
-
-    props.setUser(updatedUser);
-    setTimeout(() => {
-      HSOverlay.close(document.getElementById('hs-jwt-modal')!);
-    }, 100);
+    try {
+      setUpdateError('');
+      // Use the user the server returned, not the object built here (which may carry the password).
+      const savedUser = await pizzaService.updateUser(updatedUser);
+      props.setUser(savedUser);
+      setTimeout(() => {
+        HSOverlay.close(document.getElementById('hs-jwt-modal')!);
+      }, 100);
+    } catch (err: any) {
+      setUpdateError(`Update failed: ${err?.message ?? 'unknown error'}`);
+    } finally {
+      // Do not keep the typed password around after the request.
+      if (passwordRef.current) passwordRef.current.value = '';
+    }
   }
 
   React.useEffect(() => {
@@ -141,9 +150,9 @@ export default function DinerDashboard(props: Props) {
                 <div className="font-semibold">email:</div>
                 <input type="email" className="col-span-4 border border-gray-300 rounded-md p-1" defaultValue={user.email} ref={emailRef} />
                 <div className="font-semibold">password:</div>
-                <input id="password" type="text" className="col-span-4 border border-gray-300 rounded-md p-1" defaultValue="" ref={passwordRef} />
+                <input id="password" type="password" autoComplete="new-password" className="col-span-4 border border-gray-300 rounded-md p-1" defaultValue="" ref={passwordRef} />
               </div>
-
+              {updateError && <div className="text-orange-700 bg-yellow-100 p-2 rounded-md">⚠️ {updateError}</div>}
             </div>
             <div className="flex justify-end items-center gap-x-2 py-3 px-4 border-t  bg-slate-200 rounded-b-xl">
               <button type="button" className="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none" onClick={updateUser}>
