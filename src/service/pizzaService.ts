@@ -34,6 +34,13 @@ type Order = {
   items: OrderItem[];
 };
 
+// What the client sends: the server reprices every item from the menu.
+type OrderRequest = {
+  franchiseId: string;
+  storeId: string;
+  items: { menuId: string }[];
+};
+
 type OrderResponse = {
   order: Order;
   jwt: string;
@@ -106,7 +113,7 @@ interface PizzaService {
   getUser(): Promise<User | null>;
   getMenu(): Promise<Menu>;
   getOrders(user: User): Promise<OrderHistory>;
-  order(order: Order): Promise<OrderResponse>;
+  order(order: OrderRequest): Promise<OrderResponse>;
   verifyOrder(jwt: string): Promise<JWTPayload>;
   getFranchise(user: User): Promise<Franchise[]>;
   createFranchise(franchise: Franchise): Promise<Franchise>;
@@ -120,4 +127,4 @@ interface PizzaService {
   listUsers(page: number, limit: number, nameFilter: string): Promise<UserList>;
 }
 
-export { Role, PizzaService, User, Menu, Pizza, OrderHistory, Order, Franchise, FranchiseList, UserList, Store, OrderItem, Endpoint, Endpoints, OrderResponse, JWTPayload };
+export { Role, PizzaService, User, Menu, Pizza, OrderHistory, Order, OrderRequest, Franchise, FranchiseList, UserList, Store, OrderItem, Endpoint, Endpoints, OrderResponse, JWTPayload };

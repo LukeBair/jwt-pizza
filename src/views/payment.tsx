@@ -23,7 +23,8 @@ export default function Payment() {
 
   async function processPayment() {
     try {
-      const confirmation = await pizzaService.order(order);
+      // Only menu IDs go to the server; the prices shown here are informational and the server reprices.
+      const confirmation = await pizzaService.order({ franchiseId: order.franchiseId, storeId: order.storeId, items: order.items.map((item) => ({ menuId: item.menuId })) });
       navigate('/delivery', { state: { order: confirmation.order, jwt: confirmation.jwt } });
     } catch (err: any) {
       setErrorMessage(err.message);
