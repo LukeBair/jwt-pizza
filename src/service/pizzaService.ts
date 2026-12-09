@@ -109,7 +109,7 @@ type JWTPayload = {
 interface PizzaService {
   login(email: string, password: string): Promise<User>;
   register(email: string, password: string, role: string): Promise<User>;
-  logout(): void;
+  logout(): Promise<void>;
   getUser(): Promise<User | null>;
   getMenu(): Promise<Menu>;
   getOrders(user: User): Promise<OrderHistory>;

@@ -1,4 +1,4 @@
-import { PizzaService, Franchise, FranchiseList, UserList, Store, OrderHistory, User, Menu, Order, Endpoints, OrderResponse, JWTPayload } from './pizzaService';
+import { PizzaService, Franchise, FranchiseList, UserList, Store, OrderHistory, User, Menu, OrderRequest, Endpoints, OrderResponse, JWTPayload } from './pizzaService';
 
 const pizzaServiceUrl = import.meta.env.VITE_PIZZA_SERVICE_URL;
 const pizzaFactoryUrl = import.meta.env.VITE_PIZZA_FACTORY_URL;
@@ -15,20 +15,21 @@ class HttpPizzaService implements PizzaService {
           credentials: 'include',
         };
 
-        const authToken = localStorage.getItem('token');
-        if (authToken) {
-          options.headers['Authorization'] = `Bearer ${authToken}`;
-        }
-
         if (body) {
           options.body = JSON.stringify(body);
         }
 
-        if (!path.startsWith('http')) {
-          path = pizzaServiceUrl + path;
+        // Resolve the full URL first, then only send the login token to the pizza service itself.
+        const url = path.startsWith('http') ? path : pizzaServiceUrl + path;
+        const pizzaServiceOrigin = new URL(pizzaServiceUrl, window.location.href).origin;
+        const targetOrigin = new URL(url, window.location.href).origin;
+
+        const authToken = localStorage.getItem('token');
+        if (authToken && targetOrigin === pizzaServiceOrigin) {
+          options.headers['Authorization'] = `Bearer ${authToken}`;
         }
 
-        const r = await fetch(path, options);
+        const r = await fetch(url, options);
         const j = await r.json();
         if (r.ok) {
           resolve(j);
@@ -53,9 +54,13 @@ class HttpPizzaService implements PizzaService {
     return Promise.resolve(user);
   }
 
-  logout(): void {
-    this.callEndpoint('/api/auth', 'DELETE');
-    localStorage.removeItem('token');
+  async logout(): Promise<void> {
+    try {
+      await this.callEndpoint('/api/auth', 'DELETE');
+    } finally {
+      // Always drop the local token, even if the server did not end the session.
+      localStorage.removeItem('token');
+    }
   }
 
   async getUser(): Promise<User | null> {
@@ -78,8 +83,10 @@ class HttpPizzaService implements PizzaService {
     return this.callEndpoint('/api/order');
   }
 
-  async order(order: Order): Promise<OrderResponse> {
-    return this.callEndpoint('/api/order', 'POST', order);
+  async order(order: OrderRequest): Promise<OrderResponse> {
+    // Send only menu IDs; never client-side prices or descriptions.
+    const body: OrderRequest = { franchiseId: order.franchiseId, storeId: order.storeId, items: order.items.map((item) => ({ menuId: item.menuId })) };
+    return this.callEndpoint('/api/order', 'POST', body);
   }
 
   async verifyOrder(jwt: string): Promise<JWTPayload> {
@@ -95,7 +102,7 @@ class HttpPizzaService implements PizzaService {
   }
 
   async getFranchises(page: number = 0, limit: number = 10, nameFilter: string = '*'): Promise<FranchiseList> {
-    return this.callEndpoint(`/api/franchise?page=${page}&limit=${limit}&name=${nameFilter}`);
+    return this.callEndpoint(`/api/franchise?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}&name=${encodeURIComponent(nameFilter)}`);
   }
 
   async closeFranchise(franchise: Franchise): Promise<void> {
@@ -122,7 +129,7 @@ class HttpPizzaService implements PizzaService {
   }
 
   async listUsers(page: number = 0, limit: number = 10, nameFilter: string = '*'): Promise<UserList> {
-    return this.callEndpoint(`/api/user?page=${page}&limit=${limit}&name=${nameFilter}`);
+    return this.callEndpoint(`/api/user?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}&name=${encodeURIComponent(nameFilter)}`);
   }
 
   async updateUser(updatedUser: User): Promise<User> {
