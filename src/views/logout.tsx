@@ -10,16 +10,25 @@ interface Props {
 
 export default function Logout(props: Props) {
   const navigate = useNavigate();
+  const [errMessage, setErrMessage] = React.useState('');
 
   React.useEffect(() => {
-    pizzaService.logout();
-    props.setUser(null);
-    navigate('/');
+    (async () => {
+      try {
+        await pizzaService.logout();
+        props.setUser(null);
+        navigate('/');
+      } catch (err: any) {
+        // The local token is already cleared; tell the user the server session may still be active.
+        props.setUser(null);
+        setErrMessage(`Logout did not complete on the server: ${err?.message ?? 'unknown error'}. You have been logged out on this device.`);
+      }
+    })();
   }, []);
 
   return (
     <View title='Logout'>
-      <div className='text-neutral-100'>Logging out ...</div>
+      {errMessage ? <div className='text-orange-700 bg-yellow-100 p-2 rounded-md'>⚠️ {errMessage}</div> : <div className='text-neutral-100'>Logging out ...</div>}
     </View>
   );
 }

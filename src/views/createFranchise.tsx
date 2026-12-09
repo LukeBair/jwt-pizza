@@ -10,16 +10,22 @@ import { Franchise } from '../service/pizzaService';
 export default function CreateFranchise() {
   const navigateToParentPath = useBreadcrumb();
   const [franchise, setFranchise] = React.useState<Franchise>({ stores: [], id: '', name: '' });
+  const [errMessage, setErrMessage] = React.useState('');
 
   async function createFranchise(event: React.FormEvent) {
     event.preventDefault();
-    await pizzaService.createFranchise(franchise);
-    navigateToParentPath();
+    try {
+      await pizzaService.createFranchise(franchise);
+      navigateToParentPath();
+    } catch (err: any) {
+      setErrMessage(`Unable to create franchise: ${err?.message ?? 'unknown error'}`);
+    }
   }
 
   return (
     <View title="Create franchise">
       <div className="text-start py-8 px-4 sm:px-6 lg:px-8">
+        {errMessage && <div className="text-orange-700 bg-yellow-100 p-2 rounded-md">⚠️ {errMessage}</div>}
         <form onSubmit={createFranchise}>
           <div className="text-neutral-100">Want to create franchise?</div>
           <div className="max-w-sm space-y-3 py-4  flex-1">

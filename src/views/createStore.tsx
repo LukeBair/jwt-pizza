@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useBreadcrumb } from '../hooks/appNavigation';
 import { StoreIcon } from '../icons';
 import View from './view';
@@ -12,16 +12,26 @@ export default function CreateStore() {
   const state = useLocation().state;
   const navigateToParentPath = useBreadcrumb();
   const [store, setStore] = React.useState<Store>({ id: '', name: '' });
+  const [errMessage, setErrMessage] = React.useState('');
+
+  if (!state?.franchise) {
+    return <Navigate to="/admin-dashboard" replace />;
+  }
 
   async function createStore(event: React.FormEvent) {
     event.preventDefault();
-    await pizzaService.createStore(state.franchise, store);
-    navigateToParentPath();
+    try {
+      await pizzaService.createStore(state.franchise, store);
+      navigateToParentPath();
+    } catch (err: any) {
+      setErrMessage(`Unable to create store: ${err?.message ?? 'unknown error'}`);
+    }
   }
 
   return (
     <View title="Create store">
       <div className="text-start py-8 px-4 sm:px-6 lg:px-8">
+        {errMessage && <div className="text-orange-700 bg-yellow-100 p-2 rounded-md">⚠️ {errMessage}</div>}
         <form onSubmit={createStore}>
           <div className="flex">
             <div className="max-w-sm space-y-3 py-4  flex-1">

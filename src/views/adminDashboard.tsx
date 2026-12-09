@@ -20,6 +20,7 @@ export default function AdminDashboard(props: Props) {
   const [userPage, setUserPage] = React.useState(0);
   const [userFilter, setUserFilter] = React.useState('*');
   const filterUserRef = React.useRef<HTMLInputElement>(null);
+  const [errMessage, setErrMessage] = React.useState('');
 
   React.useEffect(() => {
     (async () => {
@@ -52,8 +53,13 @@ export default function AdminDashboard(props: Props) {
   }
 
   async function deleteUser(user: User) {
-    await pizzaService.deleteUser(user);
-    setUserList(await pizzaService.listUsers(userPage, 3, userFilter));
+    try {
+      setErrMessage('');
+      await pizzaService.deleteUser(user);
+      setUserList(await pizzaService.listUsers(userPage, 3, userFilter));
+    } catch (err: any) {
+      setErrMessage(`Unable to delete user: ${err?.message ?? 'unknown error'}`);
+    }
   }
 
   function filterUsers() {
@@ -66,6 +72,7 @@ export default function AdminDashboard(props: Props) {
     response = (
       <View title="Mama Ricci's kitchen">
         <div className="text-start py-8 px-4 sm:px-6 lg:px-8">
+          {errMessage && <div className="text-orange-700 bg-yellow-100 p-2 rounded-md">⚠️ {errMessage}</div>}
           <h3 className="text-neutral-100 text-xl">Franchises</h3>
           <div className="bg-neutral-100 overflow-clip my-4">
             <div className="flex flex-col">
