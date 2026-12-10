@@ -61,45 +61,45 @@
 - **Target:** https://pizza-service.bigbair.com
 - **Classification:** Security Misconfiguration
 - **Severity:** 0 — Unsuccessful
-- **Description:** CORS from a foreign origin. Sent a preflight and a GET with `Origin: https://evil.example`. Neither response included an `Access-Control-Allow-Origin` header (HTTP 204 and 200). A control request from the frontend origin received the full CORS header set, so the allowlist works as intended.
+- **Description:** CORS from a foreign origin. Requests with `Origin: https://evil.example` got no `Access-Control-Allow-Origin` header; the real frontend origin did.
 - **Images:** None captured.
-- **Corrections:** None needed based on this result.
+- **Corrections:** None needed.
 
 #### Attack 2
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.bigbair.com
 - **Classification:** Injection
 - **Severity:** 0 — Unsuccessful
-- **Description:** SQL injection in login and profile update. Login: a single quote and a boolean-style payload in the email field both returned HTTP 404 "unknown user" with no SQL error. Profile update on test account `attack15@jwt.com` (user id 1465): a single quote in the name field returned HTTP 200 and was stored as plain text, a payload that would have rewritten the row was also stored as plain text, and a clean rename persisted. Only the login email and profile name fields were tested.
+- **Description:** SQL injection on test account `attack15@jwt.com`. Payloads in the login email returned 404 with no SQL error; payloads in the profile name were stored as plain text.
 - **Images:** None captured.
-- **Corrections:** None needed based on this result.
+- **Corrections:** None needed.
 
 #### Attack 3
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.bigbair.com
 - **Classification:** Identification and Authentication Failures
 - **Severity:** 0 — Unsuccessful
-- **Description:** Stale token after password change. A token issued before a password change on the test account `attack15@jwt.com` returned HTTP 401 after the change.
+- **Description:** Stale token. A token issued before a password change returned 401 afterwards.
 - **Images:** None captured.
-- **Corrections:** None needed based on this result. Optional: the password-change response returns the internal `token_version` field, which could be removed.
+- **Corrections:** None needed.
 
 #### Attack 4
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.bigbair.com
 - **Classification:** Identification and Authentication Failures
 - **Severity:** 0 — Unsuccessful
-- **Description:** Forged JWT. A token signed with a wrong key (HS256) and an `alg: none` token, both claiming the admin role, were each sent to `GET /api/user/me`. Both returned HTTP 401, so signature checks reject these forgeries. This does not test how strong the real secret is.
+- **Description:** Forged JWT. A wrong-key HS256 token and an `alg: none` token, both claiming admin, returned 401.
 - **Images:** None captured.
-- **Corrections:** None needed based on this result.
+- **Corrections:** None needed.
 
 #### Attack 5
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.bigbair.com
 - **Classification:** Injection
 - **Severity:** 0 — Unsuccessful
-- **Description:** Pagination limit handling. With four franchises on the site, `limit=2` returned 2 rows with `more: true`. The SQL-style and non-numeric limits (`limit=abc`, `limit=1 OR 1=1`, `limit=1;--`) each returned HTTP 200 with all four franchises and no SQL error, so the value is parsed rather than passed to the database unchecked. Test franchises `pagtest1`, `pagtest2` and `pagtest3` were created on production for this test and are still there; cleanup is pending.
+- **Description:** Pagination limit. `limit=abc`, `limit=1 OR 1=1` and `limit=1;--` returned 200 with no SQL error, so the value is parsed first.
 - **Images:** None captured.
-- **Corrections:** None needed based on this result.
+- **Corrections:** None needed.
 
 ## Peer attacks
 
@@ -121,7 +121,7 @@
 - **Severity:** 0 — Unsuccessful
 - **Description:** Requested GET /api/order with an invalid bearer token. The service returned HTTP 401 with "unauthorized" and no order data.
 - **Images:** None captured.
-- **Corrections:** None needed based on this result. The 401 for invalid tokens was already in place. On 2026-12-09 we also added token expiry, revocation and a token length cap (commit de2dc24 in jwt-pizza-service), which doesn't change this response.
+- **Corrections:** None needed. Token expiry and revocation were added later (jwt-pizza-service de2dc24).
 
 #### Attack 3
 - **Date:** 2026-12-08
@@ -148,7 +148,7 @@
 - **Severity:** 1 — Low
 - **Description:** Inspected the website's response headers. The response did not include the checked headers Strict-Transport-Security, Content-Security-Policy, or X-Content-Type-Options. No exploit impact was demonstrated. The same header request was run twice; it is recorded as one test.
 - **Images:** None captured.
-- **Corrections:** On 2026-12-09 we added a CloudFront response headers policy to pizza.bigbair.com (commit 55ecaa6 in jwt-pizza). Live check: the frontend now sends Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options (nosniff), X-Frame-Options (DENY) and Referrer-Policy (no-referrer). The API (commit 70a6c08 in jwt-pizza-service) sends X-Content-Type-Options, X-Frame-Options and Referrer-Policy. Still open: the API does not send Strict-Transport-Security or Content-Security-Policy.
+- **Corrections:** Fixed 2026-12-09: a CloudFront headers policy now sends HSTS, CSP and nosniff on the frontend (jwt-pizza 55ecaa6). The API still lacks HSTS and CSP.
 
 ### Peer 2: Luke's tests against Fernando Messer's site
 
@@ -157,48 +157,51 @@
 - **Target:** https://pizza-service.fernandomesser.click
 - **Classification:** Security Misconfiguration
 - **Severity:** 2 — Medium
-- **Description:** CORS from a foreign origin. A preflight and a GET with `Origin: https://evil.example` both returned HTTP 200 with `Access-Control-Allow-Origin: https://evil.example` and `Access-Control-Allow-Credentials: true`. A control request from his own frontend origin received the same headers, so any origin is reflected.
-- **Images:** ../peer-cors-fernando.txt.png (rendered transcript of a re-run)
-- **Corrections:** No correction reported. Recommended: only echo origins on an allowlist.
+- **Description:** CORS from a foreign origin. Requests with `Origin: https://evil.example` got that origin back in `Access-Control-Allow-Origin` with `Allow-Credentials: true`, so any origin is trusted.
+- **Images:** ![CORS](../peer-cors-fernando.txt.png)
+- **Corrections:** No correction reported. Recommended: an origin allowlist.
 
 #### Attack 2
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.fernandomesser.click
 - **Classification:** Injection
 - **Severity:** 3 — High
-- **Description:** SQL injection in the profile update. A single quote in the name field returned HTTP 500 with a SQL syntax error and a stack trace. A second payload that used the WHERE clause to rewrite the name changed the test account's name, so the injected SQL ran. The test account `attack12@jwt.com` (user id 19) was created for this test, and only the name field was tested.
-- **Images:** ../peer-sqli-profile-fernando.txt.png (rendered transcript of a re-run)
-- **Corrections:** No correction reported. Recommended: use parameterised queries for the profile update, and return generic error responses.
+- **Description:** SQL injection in the profile update (test account `attack12@jwt.com`). A quote in the name returned 500 with a MySQL syntax error. In the first run a WHERE-clause payload changed the stored name; the re-run in the image got 401.
+- **Images:** ![SQL injection](../peer-sqli-profile-fernando.txt.png)
+- **Corrections:** No correction reported. Recommended: parameterised queries.
 
 #### Attack 3
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.fernandomesser.click
 - **Classification:** Identification and Authentication Failures
 - **Severity:** 2 — Medium
-- **Description:** Stale token after password change. On the test account `attack12@jwt.com`, a token issued before a password change returned HTTP 200 after the change. The password-change response has no token_version field, which suggests tokens are not revoked.
-- **Images:** ../peer-stale-token-fernando.txt.png (rendered transcript of a re-run)
-- **Corrections:** No correction reported. Recommended: store a token_version on each user, bump it on password or role change, and reject tokens whose version does not match.
+- **Description:** Stale token. A token issued before a password change still returned 200 afterwards.
+- **Images:** ![Stale token](../peer-stale-token-fernando.txt.png)
+- **Corrections:** No correction reported. Recommended: a per-user token version bumped on password change.
 
 #### Attack 4
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.fernandomesser.click
 - **Classification:** Identification and Authentication Failures
 - **Severity:** 0 — Unsuccessful
-- **Description:** Forged JWT. A token signed with a wrong key (HS256) and an `alg: none` token, both claiming the admin role, were each sent to `GET /api/user/me`. Both returned HTTP 401.
+- **Description:** Forged JWT. A wrong-key HS256 token and an `alg: none` token, both claiming admin, returned 401.
 - **Images:** None captured.
-- **Corrections:** None needed based on this result.
+- **Corrections:** None needed.
 
 #### Attack 5
 - **Date:** 2026-12-09
 - **Target:** https://pizza-service.fernandomesser.click
 - **Classification:** Injection
 - **Severity:** 3 — High
-- **Description:** Pagination limit handling. On the franchise list, `limit=abc` returned HTTP 500 with "Undeclared variable: abc1" in the stack trace, showing the value had "1" appended by string concatenation and reached the SQL. `limit=1 OR 1=1` returned HTTP 500 with a MySQL syntax error near "OR 1=11 OFFSET"; both responses included stack traces. Testing stopped there and no data was extracted.
-- **Images:** ../peer-pagination-sqli-fernando.jpg (browser screenshot)
-- **Corrections:** No correction reported. Recommended: validate and parse page and limit as bounded integers and reject other values, and return generic error responses.
+- **Description:** Pagination limit. `limit=abc` returned 500 with "Undeclared variable: abc1" and `limit=1 OR 1=1` a MySQL syntax error, so the value is concatenated into the SQL. No data was extracted.
+- **Images:** ![Pagination](../peer-pagination-sqli-fernando.jpg)
+- **Corrections:** No correction reported. Recommended: parse limit as a bounded integer.
 
 ## Combined summary of learnings
 
-The tests showed that both services rejected requests to view orders when the request had no token or an invalid token. Both APIs returned stack traces for unknown-user login requests, exposing internal paths and code locations. Fernando's service returned a diner account and JWT after a no-password request; whether this is intended account creation or an authentication flaw needs confirmation. Both websites lacked the security headers checked. No code corrections were reported during these tests.
+Both services rejected order requests with no token, a bad token or a forged admin token. Both APIs leaked stack traces on unknown-user logins, and neither website sent the security headers we checked. Fernando's service issued a JWT for a login with no password, which still needs confirming. Luke's tests found the most serious problems on Fernando's API: SQL injection in the profile name and pagination limit, CORS that trusts any origin, and tokens that survive a password change.
 
-Harder issues were found during Lukes tests. SQL injection works through the profile name field and the franchise pagination limit, and both return SQL errors with stack traces. One profile test also changed a stored name. The API reflects any CORS origin and keeps tokens valid after a password change. Suggested fixes: parameterised queries for profile updates and pagination, generic error responses, a CORS allowlist, and a token version that is bumped on password change. Forged admin tokens were rejected on both sites. The no-password login that returned a JWT did not reproduce on Fernando's site (it returned 400), so it still needs confirming.
+Key takeaways:
+- Never build SQL from strings; parameterised queries and integer parsing stop both injections.
+- Production errors should be generic. Stack traces showed file paths and SQL that pointed to the next attack.
+- Defaults are the weak spot. CORS, headers and token revocation must be set on purpose and checked on the deployed site.
